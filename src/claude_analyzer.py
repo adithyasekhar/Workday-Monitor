@@ -1,4 +1,4 @@
-mport anthropic
+import anthropic
 import os
 
 class ClaudeAnalyzer:

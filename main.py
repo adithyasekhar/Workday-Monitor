@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-sys.path.insert(0, os.path.join(os.path.dirname(_file_), "src"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file___), "src"))
 
 from monitor import run_health_check
 
@@ -29,5 +29,5 @@ def main():
         schedule.run_pending()
         time.sleep(60)
 
-if _name_ == "_main_":
+if __name___ == "__main__":
     main()

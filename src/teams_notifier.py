@@ -1,11 +1,44 @@
-import requests
 import os
 from datetime import datetime
 
+import requests
+
+
+def _adaptive_card_payload(body_blocks):
+    """Wrap Adaptive Card body blocks in the envelope Teams Workflows webhooks expect."""
+    return {
+        "type": "message",
+        "attachments": [
+            {
+                "contentType": "application/vnd.microsoft.card.adaptive",
+                "content": {
+                    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                    "type": "AdaptiveCard",
+                    "version": "1.4",
+                    "body": body_blocks,
+                },
+            }
+        ],
+    }
+
+
 class TeamsNotifier:
 
-    def _init_(self):
+    def __init__(self):
         self.webhook_url = os.getenv("TEAMS_WEBHOOK_URL")
+
+    def _post(self, payload):
+        response = requests.post(
+            self.webhook_url,
+            json=payload,
+            headers={"Content-Type": "application/json"},
+            timeout=30,
+        )
+        # Power Automate Workflows webhooks return 202 Accepted; legacy webhooks 200.
+        if response.status_code in (200, 202):
+            return True
+        print(f"[Teams] ERROR: {response.status_code} {response.text}")
+        return False
 
     def send_alert(self, failed_run: dict, diagnosis: str):
         integration_name = failed_run.get("integration_name", "Unknown")
@@ -16,59 +49,49 @@ class TeamsNotifier:
 
         print(f"[Teams] Sending alert for: {integration_name}")
 
-        card = {
-            "@type": "MessageCard",
-            "@context": "http://schema.org/extensions",
-            "themeColor": "FF0000",
-            "summary": f"Workday Integration Failed: {integration_name}",
-            "sections": [
-                {
-                    "activityTitle": "🚨 Integration Failure Detected",
-                    "activitySubtitle": f"Detected at {timestamp}",
-                    "facts": [
-                        {"name": "Integration Name", "value": integration_name},
-                        {"name": "Status",           "value": status},
-                        {"name": "Failed At",        "value": initiated_on},
-                        {"name": "Raw Error",        "value": error_message[:300]}
-                    ],
-                    "markdown": True
-                },
-                {
-                    "activityTitle": "🤖 AI Diagnosis (Claude)",
-                    "text": diagnosis,
-                    "markdown": True
-                }
-            ]
-        }
+        body = [
+            {
+                "type": "TextBlock",
+                "text": "🚨 Integration Failure Detected",
+                "weight": "Bolder",
+                "size": "Large",
+                "color": "Attention",
+            },
+            {"type": "TextBlock", "text": f"Detected at {timestamp}", "isSubtle": True},
+            {
+                "type": "FactSet",
+                "facts": [
+                    {"title": "Integration", "value": integration_name},
+                    {"title": "Status", "value": status},
+                    {"title": "Failed At", "value": initiated_on},
+                    {"title": "Raw Error", "value": (error_message or "No details")[:300]},
+                ],
+            },
+            {
+                "type": "TextBlock",
+                "text": "🤖 AI Diagnosis (Claude)",
+                "weight": "Bolder",
+                "size": "Medium",
+                "separator": True,
+            },
+            {"type": "TextBlock", "text": diagnosis, "wrap": True},
+        ]
 
-        response = requests.post(
-            self.webhook_url,
-            json=card,
-            headers={"Content-Type": "application/json"}
-        )
-
-        if response.status_code == 200:
-            print(f"[Teams] Alert sent successfully.")
-        else:
-            print(f"[Teams] ERROR: {response.status_code} {response.text}")
+        if self._post(_adaptive_card_payload(body)):
+            print("[Teams] Alert sent successfully.")
 
     def send_all_clear(self):
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        card = {
-            "@type": "MessageCard",
-            "@context": "http://schema.org/extensions",
-            "themeColor": "00CC00",
-            "summary": "Workday Integrations: All Clear",
-            "sections": [{
-                "activityTitle": "✅ All Integrations Healthy",
-                "activitySubtitle": f"Last checked: {timestamp}",
-                "text": "No failed integrations found.",
-                "markdown": True
-            }]
-        }
-        requests.post(
-            self.webhook_url,
-            json=card,
-            headers={"Content-Type": "application/json"}
-        )
-        print("[Teams] All-clear message sent.")
+        body = [
+            {
+                "type": "TextBlock",
+                "text": "✅ All Integrations Healthy",
+                "weight": "Bolder",
+                "size": "Large",
+                "color": "Good",
+            },
+            {"type": "TextBlock", "text": f"Last checked: {timestamp}", "isSubtle": True},
+            {"type": "TextBlock", "text": "No failed integrations found.", "wrap": True},
+        ]
+        if self._post(_adaptive_card_payload(body)):
+            print("[Teams] All-clear message sent.")

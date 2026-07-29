@@ -183,14 +183,17 @@ https://wd2.myworkday.com/ccx/service/data/YOUR_TENANT/INT_Monitor_Agent_Report/
 
 ### Step 6 — Set Up Microsoft Teams Webhook
 
+> **Note:** Microsoft retired the old "Connectors → Incoming Webhook" feature. The supported
+> replacement is a **Power Automate Workflow**, and this monitor sends Adaptive Cards, which
+> is the format Workflows expects.
+
 1. Open **Microsoft Teams**
 2. Go to the channel where you want failure alerts
-3. Click the **three dots (...)** next to the channel name
-4. Click **Connectors**
-5. Search for **"Incoming Webhook"** → click **Configure**
-6. Name it: `Workday Monitor`
-7. Click **Create**
-8. Copy the **Webhook URL** that appears — save it
+3. Click the **three dots (...)** next to the channel name → **Workflows**
+4. Choose the template **"Post to a channel when a webhook request is received"**
+   (if you don't see it, create it at https://make.powerautomate.com from the same template)
+5. Name it: `Workday Monitor` → confirm the team and channel → **Add workflow**
+6. Copy the **Webhook URL** that appears — save it
 
 Important: Keep this webhook URL private. Anyone with it can post to your Teams channel.
 
@@ -320,7 +323,8 @@ Troubleshooting
 
 **Teams alert not arriving**
 - Verify your Webhook URL in `.env` is complete and correct
-- Check that the Incoming Webhook connector is still active in Teams
+- Check that the Workflow is still enabled (Teams → channel → ... → Workflows, or make.powerautomate.com)
+- Check the workflow's run history in Power Automate for rejected requests
 
 **Report returns empty data**
 - Verify the custom report is shared with your API client user

@@ -3,7 +3,7 @@ import os
 
 class ClaudeAnalyzer:
 
-    def _init_(self):
+    def __init__(self):
         self.client = anthropic.Anthropic(
             api_key=os.getenv("ANTHROPIC_API_KEY")
         )

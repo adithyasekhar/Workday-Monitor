@@ -3,7 +3,7 @@ import os
 
 class WorkdayClient:
 
-    def _init_(self):
+    def __init__(self):
         self.tenant        = os.getenv("WORKDAY_TENANT")
         self.token_url     = os.getenv("WORKDAY_TOKEN_URL")
         self.client_id     = os.getenv("WORKDAY_CLIENT_ID")

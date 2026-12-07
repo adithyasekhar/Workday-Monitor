@@ -1,3 +1,5 @@
+Merged into [workday-ai-command-center](https://github.com/adithyasekhar/workday-ai-command-center) — see that repo.
+
 # Workday-Monitor
 AI-powered Workday integration health monitor with Claude diagnostics and Teams alerts
 
